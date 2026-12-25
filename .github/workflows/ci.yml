@@ -1,4 +1,4 @@
-name: build
+name: CI
 
 on:
   schedule:
@@ -67,9 +67,10 @@ jobs:
       contents: write
     timeout-minutes: 5
     needs: check
+    if: needs.check.outputs.publish == 'True' || github.event_name == 'workflow_dispatch'
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Set version
         id: version
