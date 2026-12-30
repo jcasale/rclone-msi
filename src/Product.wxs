@@ -1,33 +1,45 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?define RegistryKey = "Software\Rclone MSI" ?>
+<?define RegistryName = "InstallFolder" ?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="rclone" Language="1033" Version="$(var.ProductVersion)" Manufacturer="https://rclone.org" UpgradeCode="1630521d-062d-4ae5-b690-b676c39311a2">
+  <Package Name="Rclone" Language="1033" Version="$(var.ProductVersion)" Manufacturer="rclone" UpgradeCode="1630521d-062d-4ae5-b690-b676c39311a2">
     <SummaryInformation Description="Rclone is a command line program to manage files on cloud storage." Comments="Rclone v$(var.ProductVersion)"/>
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <Media Id="1" Cabinet="Data.cab" EmbedCab="yes" CompressionLevel="high" />
 
-    <Feature Id="Product" ConfigurableDirectory="INSTALLFOLDER" Description="Rclone for Windows" Display="expand" Title="Rclone" AllowAbsent="no">
-      <ComponentGroupRef Id="ProductComponents" />
-      <Feature Id="EnvironmentPath" Description="Adds rclone to the system path." Title="Update system path" Level="2">
-        <ComponentRef Id="EnvironmentPathComponent" />
-      </Feature>
-    </Feature>
+    <Property Id="ARPURLINFOABOUT" Value="https://rclone.org" />
+
+    <Property Id="PREVIOUSINSTALLFOLDER">
+      <RegistrySearch Id="FindPreviousInstallFolder" Root="HKLM" Key="$(var.RegistryKey)" Name="$(var.RegistryName)" Type="raw" />
+    </Property>
+    <SetProperty Id="INSTALLFOLDER" Value="[PREVIOUSINSTALLFOLDER]" After="AppSearch" Sequence="first" Condition="PREVIOUSINSTALLFOLDER AND NOT INSTALLFOLDER" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="Rclone" />
+    </StandardDirectory>
 
     <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
       <Files Include="$(var.ProductSource)\**" />
+      <Component Id="InstallFolderRegistryComponent">
+        <RegistryValue Root="HKLM" Key="$(var.RegistryKey)" Name="$(var.RegistryName)" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+      </Component>
     </ComponentGroup>
 
     <Component Id="EnvironmentPathComponent" Guid="0643d537-f24b-4a0a-9f25-9ae15efc2b78" Directory="INSTALLFOLDER">
       <Environment Id="UpdatePath" Name="PATH" Action="set" Permanent="no" System="yes" Part="last" Value="[INSTALLFOLDER]" />
     </Component>
 
-    <ui:WixUI Id="WixUI_FeatureTree_NoLicense" />
-  </Package>
+    <Feature Id="Product" ConfigurableDirectory="INSTALLFOLDER" Title="Rclone" Description="Rclone for Windows" Display="expand" AllowAbsent="no">
+      <ComponentGroupRef Id="ProductComponents" />
+      <Feature Id="EnvironmentPath" Title="Update system path" Description="Adds rclone to the system path." Level="2">
+        <ComponentRef Id="EnvironmentPathComponent" />
+      </Feature>
+    </Feature>
 
-  <Fragment>
-    <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="INSTALLFOLDER" Name="Rclone" />
-    </StandardDirectory>
-  </Fragment>
+    <UI>
+      <ui:WixUI Id="WixUI_FeatureTree_NoLicense" />
+    </UI>
+  </Package>
 
   <?foreach WIXUIARCH in X86;X64;A64?>
     <Fragment>
